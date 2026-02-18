@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Recipe Finder</title>
+  <style>
+    body { font-family: Arial; margin: 20px; background: #f4f4f4; }
+    h1 { text-align: center; }
+    .filters { margin-bottom: 20px; }
+    input, select, button { padding: 8px; margin: 5px; }
+    .card {
+      background: white;
+      padding: 15px;
+      margin: 10px 0;
+      border-radius: 10px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    }
+    .pagination { margin-top: 20px; text-align: center; }
+  </style>
+</head>
+<body>
+
+<h1>🍽 Recipe Finder</h1>
+
+<div class="filters">
+  <input type="text" id="title" placeholder="Search by title">
+  <input type="text" id="cuisine" placeholder="Cuisine">
+  <input type="number" id="rating" placeholder="Min rating">
+  <button onclick="loadRecipes(1)">Search</button>
+</div>
+
+<div id="recipes"></div>
+
+<div class="pagination">
+  <button onclick="prevPage()">Prev</button>
+  <span id="pageInfo"></span>
+  <button onclick="nextPage()">Next</button>
+</div>
+
+<script>
+let currentPage = 1;
+let totalPages = 1;
+
+async function loadRecipes(page) {
+  currentPage = page;
+
+  const title = document.getElementById("title").value;
+  const cuisine = document.getElementById("cuisine").value;
+  const rating = document.getElementById("rating").value;
+
+  let url = `http://127.0.0.1:8000/api/recipes?page=${page}&limit=5`;
+
+  if (title || cuisine || rating) {
+    url = `http://127.0.0.1:8000/api/recipes/search?page=${page}&limit=5`;
+  }
+
+  if (title) url += `&title=${encodeURIComponent(title)}`;
+  if (cuisine) url += `&cuisine=${encodeURIComponent(cuisine)}`;
+  if (rating) url += `&min_rating=${encodeURIComponent(rating)}`;
+
+  try {
+    const res = await fetch(url);
+
+    if (!res.ok) {
+      alert("API error: " + res.status);
+      return;
+    }
+
+    const data = await res.json();
+
+    totalPages = data.total_pages;
+
+    document.getElementById("pageInfo").innerText =
+      `Page ${data.page} of ${data.total_pages}`;
+
+    const container = document.getElementById("recipes");
+    container.innerHTML = "";
+
+    if (data.data.length === 0) {
+      container.innerHTML = "<p>No recipes found</p>";
+      return;
+    }
+
+    data.data.forEach(recipe => {
+      const div = document.createElement("div");
+      div.className = "card";
+      div.innerHTML = `
+        <h3>${recipe.title}</h3>
+        <p><b>Cuisine:</b> ${recipe.cuisine || "N/A"}</p>
+        <p><b>Rating:</b> ${recipe.rating || "N/A"}</p>
+        <p><b>Total Time:</b> ${recipe.total_time || "N/A"} mins</p>
+        <p><b>Calories:</b> ${recipe.calories || "N/A"}</p>
+      `;
+      container.appendChild(div);
+    });
+
+  } catch (err) {
+    alert("Cannot connect to API");
+    console.error(err);
+  }
+}
+
+function prevPage() {
+  if (currentPage > 1) loadRecipes(currentPage - 1);
+}
+
+function nextPage() {
+  if (currentPage < totalPages) loadRecipes(currentPage + 1);
+}
+
+loadRecipes(1);
+</script>
+
+</body>
+</html>
